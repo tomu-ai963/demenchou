@@ -9,7 +9,7 @@
 - 出面帳（明細・確認印欄）を印刷 / PDF 保存。表示中の月の分を作る
 - 控えの書き出し・読み込み（JSON）
 
-公開先: https://demenchou.tomu-ai.dev （予定）
+公開先: https://demenchou.tomu-ai.dev
 
 ## データ
 
@@ -32,7 +32,7 @@ npm install
 npm run dev
 ```
 
-デプロイは `npx wrangler deploy`（とむの確認を取ってから）。
+デプロイは `npx wrangler deploy`。
 
 ## ライセンス
 
