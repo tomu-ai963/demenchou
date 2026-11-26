@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出面帳</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&family=Zen+Kaku+Gothic+New:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg: #f7f3ed;
+    --paper: #ffffff;
+    --ink: #1e1a14;
+    --brown: #7a4f2e;
+    --brown2: #a36a3c;
+    --brown-light: #e8d9c5;
+    --brown-pale: #f2ebe0;
+    --green: #3d6b4f;
+    --green-light: #d4e8dc;
+    --line: #ddd0bc;
+    --muted: #8c7b68;
+    --sun: #c0392b;
+    --sat: #2c5f8a;
+    /* オフラインで Google Fonts が読めないときも、端末の日本語フォントで表示する */
+    --font-sans: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+    --font-serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', '游明朝', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .app-header {
+    background: var(--brown);
+    padding: 14px 18px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+  .app-header h1 {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    color: #fdf5e8;
+    letter-spacing: 5px;
+    font-weight: 600;
+  }
+  .print-btn {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fdf5e8;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px 12px;
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: var(--brown);
+    cursor: pointer;
+    padding: 8px 18px;
+    border-radius: 50%;
+    transition: background 0.15s;
+  }
+  .nav-btn:active { background: var(--brown-light); }
+  .month-label {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 2px;
+    flex: 1;
+    text-align: center;
+  }
+
+  .settings-card {
+    margin: 0 14px 14px;
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: end;
+  }
+  .settings-field { min-width: 0; }
+  .settings-field label {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+  .settings-field input, .settings-field select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    font-size: 16px;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .settings-field input:focus { outline: none; border-color: var(--brown2); }
+
+  .calendar-wrap {
+    margin: 0 14px;
+    background: var(--paper);
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--brown-pale);
+    border-bottom: 1px solid var(--line);
+  }
+  .cal-weekdays span {
+    text-align: center;
+    font-size: 11px;
+    padding: 8px 0;
+    font-weight: 500;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+  .cal-weekdays span:first-child { color: var(--sun); }
+  .cal-weekdays span:last-child { color: var(--sat); }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .cal-day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--ink);
+    border: 0.5px solid var(--line);
+    user-select: none;
+    touch-action: manipulation; /* 連続タップでダブルタップ拡大にならないように */
+    transition: background 0.1s;
+  }
+  .cal-day.empty { background: var(--bg); cursor: default; }
+  .cal-day.sun { color: var(--sun); }
+  .cal-day.sat { color: var(--sat); }
+  .cal-day.today::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px; height: 4px;
+    background: var(--brown2);
+    border-radius: 50%;
+  }
+  .cal-day.selected {
+    background: var(--green);
+    color: #fff !important;
+    font-weight: 700;
+  }
+  .cal-day.selected:not(.half)::before {
+    content: '○';
+    position: absolute;
+    font-size: 28px;
+    color: rgba(255,255,255,0.2);
+  }
+  .cal-day.selected.half {
+    background: var(--brown2);
+  }
+  .half-badge {
+    position: absolute;
+    bottom: 3px;
+    right: 4px;
+    font-size: 9px;
+    line-height: 1.3;
+    background: rgba(255,255,255,0.92);
+    color: var(--brown2);
+    border-radius: 3px;
+    padding: 0 3px;
+    font-weight: 600;
+  }
+  .cal-day:not(.empty):not(.selected):active { background: var(--brown-light); }
+
+  .summary-bar {
+    margin: 14px 14px 0;
+    background: var(--green);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .summary-left { color: rgba(255,255,255,0.85); }
+  .summary-days {
+    font-size: 28px;
+    font-weight: 700;
+    font-family: var(--font-serif);
+    color: #fff;
+    line-height: 1;
+  }
+  .summary-days span { font-size: 14px; font-weight: 400; margin-left: 2px; }
+  .summary-label { font-size: 11px; margin-top: 2px; letter-spacing: 1px; }
+  .summary-divider { width: 1px; height: 40px; background: rgba(255,255,255,0.3); }
+  .summary-right { text-align: right; color: rgba(255,255,255,0.85); }
+  .summary-amount {
+    font-size: 26px;
+    font-weight: 700;
+    font-family: var(--font-serif);
+    color: #fff;
+    line-height: 1;
+  }
+  .summary-amount-label { font-size: 11px; margin-top: 2px; letter-spacing: 1px; }
+
+  .selected-section { margin: 14px 14px 0; }
+  .selected-title {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    padding-left: 2px;
+  }
+  .selected-dates { display: flex; flex-wrap: wrap; gap: 7px; }
+  .date-chip {
+    background: var(--green-light);
+    color: var(--green);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid rgba(61,107,79,0.2);
+  }
+  .date-chip:active { background: var(--brown-light); color: var(--brown); }
+  .empty-chips { font-size: 13px; color: var(--muted); padding: 8px 2px; }
+  .day-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .day-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px 6px 6px 12px;
+  }
+  .day-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--green);
+    white-space: nowrap;
+    min-width: 76px;
+  }
+  .day-type {
+    display: inline-block;
+    font-size: 10px;
+    background: var(--brown2);
+    color: #fff;
+    border-radius: 3px;
+    padding: 0 4px;
+    margin-left: 3px;
+    vertical-align: 1px;
+  }
+  .day-site {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 9px;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    font-size: 16px;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .day-site:focus { outline: none; border-color: var(--brown2); }
+  .day-del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 18px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .day-del:active { background: var(--brown-light); color: var(--brown); }
+
+  .meta-card {
+    margin: 14px 14px 0;
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+  }
+  .meta-field { margin-bottom: 10px; }
+  .meta-field:last-child { margin-bottom: 0; }
+  .meta-field label {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+  .meta-field input, .meta-field textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    font-size: 16px;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    resize: none;
+  }
+  .meta-field input:focus, .meta-field textarea:focus { outline: none; border-color: var(--brown2); }
+
+  .backup-title {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    line-height: 1.6;
+  }
+  .backup-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .backup-btn {
+    padding: 10px;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--brown);
+    font-size: 14px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .backup-btn:active { background: var(--brown-light); }
+
+  .notice {
+    display: none;
+    margin: 12px 14px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    background: #fbeae7;
+    color: #8a2a1e;
+    border: 1px solid #e8b9b0;
+  }
+  .notice.ok { background: var(--green-light); color: var(--green); border-color: rgba(61,107,79,0.3); }
+  .notice.show { display: block; }
+
+  .modal-target {
+    text-align: center;
+    font-size: 13px;
+    color: var(--ink);
+    margin: -8px 0 14px;
+  }
+
+  .bottom-space { height: 40px; }
+
+  /* モーダル */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 300;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet {
+    background: var(--paper);
+    border-radius: 18px 18px 0 0;
+    padding: 20px 20px 36px;
+    width: 100%;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: var(--line);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+  .modal-title {
+    font-family: var(--font-serif);
+    font-size: 16px;
+    letter-spacing: 3px;
+    margin-bottom: 16px;
+    color: var(--brown);
+    text-align: center;
+  }
+  .modal-field { margin-bottom: 12px; }
+  .modal-field label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+  .modal-field input {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    font-size: 16px;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .modal-field input:focus { outline: none; border-color: var(--brown2); }
+  .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .mbtn {
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .mbtn-cancel { background: var(--brown-pale); color: var(--muted); }
+  .mbtn-print { background: var(--brown); color: #fdf5e8; }
+
+  /* 印刷プレビュー画面 */
+  #print-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 500;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  #print-screen.show { display: block; }
+
+  .ps-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #ddd;
+    gap: 10px;
+  }
+  .ps-back {
+    background: #f0f0f0;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: sans-serif;
+  }
+  .ps-do-print {
+    background: #7a4f2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: sans-serif;
+    font-weight: bold;
+    flex: 1;
+  }
+  .ps-note {
+    font-size: 11px;
+    color: #888;
+    text-align: center;
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  /* 出面帳ドキュメント本体 */
+  #demenchou-doc {
+    background: white;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 20px;
+    border: 1px solid #ccc;
+    font-family: var(--font-serif);
+    color: #000;
+    /* 印刷時も表の見出しの黒背景・縞模様を出す（既定では背景色が印刷されない） */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .doc-title {
+    text-align: center;
+    font-size: 26px;
+    letter-spacing: 10px;
+    font-weight: bold;
+    border-bottom: 2.5px solid #000;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+  .doc-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+    color: #222;
+  }
+  .doc-period {
+    font-size: 12px;
+    color: #444;
+    margin-bottom: 14px;
+  }
+  .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .doc-table th {
+    background: #222;
+    color: #fff;
+    padding: 8px 6px;
+    text-align: center;
+    font-weight: normal;
+    letter-spacing: 1px;
+  }
+  .doc-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid #ccc;
+    text-align: center;
+  }
+  .doc-table tr:nth-child(even) td { background: #f8f8f8; }
+  .doc-total {
+    text-align: right;
+    font-size: 18px;
+    font-weight: bold;
+    padding: 10px 0 0;
+    border-top: 2px solid #000;
+    margin-top: 4px;
+  }
+  .doc-sign {
+    margin-top: 32px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 40px;
+  }
+  .doc-sign-box { text-align: center; font-size: 12px; }
+  .doc-sign-line {
+    width: 80px;
+    border-bottom: 1px solid #000;
+    height: 28px;
+    margin-bottom: 4px;
+  }
+
+  @media print {
+    /* プレビューを開いているときは、出面帳だけを印刷する */
+    body.ps-open { max-width: none; background: #fff; min-height: 0; }
+    body.ps-open > *:not(#print-screen) { display: none !important; }
+    /* fixed + スクロールのままだと1ページ目で切れるので、通常の流れに戻してページ送りさせる */
+    #print-screen.show {
+      position: static !important;
+      overflow: visible !important;
+      padding: 0 !important;
+    }
+    #print-screen .ps-toolbar,
+    #print-screen .ps-note { display: none !important; }
+    #demenchou-doc {
+      border: none !important;
+      padding: 0 !important;
+      max-width: 100% !important;
+    }
+    .doc-table thead { display: table-header-group; }
+    .doc-table tr { break-inside: avoid; }
+    .doc-total, .doc-sign { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="app-header">
+  <h1>出　面　帳</h1>
+  <button class="print-btn" id="open-print">🖨 印刷</button>
+</div>
+
+<div class="notice" id="notice"></div>
+
+<!-- MONTH NAV -->
+<div class="month-nav">
+  <button class="nav-btn" data-month="-1" aria-label="前の月">‹</button>
+  <div class="month-label" id="month-label"></div>
+  <button class="nav-btn" data-month="1" aria-label="次の月">›</button>
+</div>
+
+<!-- SETTINGS -->
+<div class="settings-card">
+  <div class="settings-field">
+    <label>氏名</label>
+    <input type="text" id="worker-name">
+  </div>
+  <div class="settings-field">
+    <label>日当（円）</label>
+    <input type="number" id="daily-rate" step="500">
+  </div>
+  <div class="settings-field">
+    <label>現場名（既定）</label>
+    <input type="text" id="site-name" list="site-list">
+  </div>
+  <div class="settings-field">
+    <label>作業内容</label>
+    <input type="text" id="work-content">
+  </div>
+</div>
+
+<!-- CALENDAR -->
+<div class="calendar-wrap">
+  <div class="cal-weekdays">
+    <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+<div style="margin:6px 14px 0; font-size:11px; color:var(--muted); text-align:center; letter-spacing:0.5px;">
+  タップ：未選択 → 一日 → 半日 → 解除
+</div>
+
+<!-- SUMMARY -->
+<div class="summary-bar">
+  <div class="summary-left">
+    <div class="summary-days" id="sum-days">0<span>日</span></div>
+    <div class="summary-label">出勤日数</div>
+  </div>
+  <div class="summary-divider"></div>
+  <div class="summary-right">
+    <div class="summary-amount" id="sum-amount">¥ 0</div>
+    <div class="summary-amount-label">合計支払額</div>
+  </div>
+</div>
+
+<!-- SELECTED DATES -->
+<div class="selected-section">
+  <div class="selected-title">作業日と現場（空欄は既定の現場名）</div>
+  <datalist id="site-list"></datalist>
+  <div class="selected-dates" id="selected-chips">
+    <span class="empty-chips">カレンダーの日付をタップしてください</span>
+  </div>
+</div>
+
+<!-- MEMO -->
+<div class="meta-card">
+  <div class="meta-field">
+    <label>備考（弁当支給・機械持込など）</label>
+    <textarea id="memo-text" rows="2"></textarea>
+  </div>
+</div>
+
+<!-- BACKUP -->
+<div class="meta-card">
+  <div class="backup-title">データの控え（この端末のブラウザにしか保存されていません。機種変更やブラウザのデータ削除の前に書き出してください）</div>
+  <div class="backup-btns">
+    <button class="backup-btn" id="export-btn">書き出す</button>
+    <button class="backup-btn" id="import-btn">読み込む</button>
+  </div>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+</div>
+
+<div class="bottom-space"></div>
+
+<!-- PRINT MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">出面帳を作成する</div>
+    <div class="modal-target" id="modal-target"></div>
+    <div class="modal-field">
+      <label>依頼主（農家さん名）</label>
+      <input type="text" id="print-to">
+    </div>
+    <div class="modal-field">
+      <label>発行日</label>
+      <input type="date" id="print-date">
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-cancel" id="modal-cancel">キャンセル</button>
+      <button class="mbtn mbtn-print" id="modal-create">📄 作成する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 印刷プレビュー画面 -->
+<div id="print-screen">
+  <div class="ps-toolbar">
+    <button class="ps-back" id="ps-back">← 戻る</button>
+    <button class="ps-do-print" id="ps-print">🖨 このページを印刷 / PDF保存</button>
+  </div>
+  <p class="ps-note">
+    「印刷 / PDF保存」→ 送信先で「PDFに保存」を選んでください<br>
+    コンビニ印刷：セブン＝ネットプリント　ローソン＝PrintSmash
+  </p>
+  <div id="demenchou-doc"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
