@@ -8,6 +8,7 @@
 - 日当から出勤日数・合計支払額を計算（半日は日当の半分を円未満切り捨て）
 - 出面帳（明細・確認印欄）を印刷 / PDF 保存。表示中の月の分を作る
 - 控えの書き出し・読み込み（JSON）
+- ホーム画面に追加でき、一度開いた端末なら電波がなくても起動できる
 
 公開先: https://demenchou.tomu-ai.dev
 
@@ -22,6 +23,8 @@
 
 - `public/index.html` 画面と CSS
 - `public/app.js` 処理（CSP の `script-src 'self'` のため、ページ内スクリプトや `onclick` は使わない）
+- `public/sw.js` Service Worker（ネットワーク優先、つながらないときだけキャッシュから返す）
+- `public/manifest.webmanifest`・`public/icons/` PWA の設定とアイコン（`tools/make_icons.py` で作り直せる）
 - `public/_headers` セキュリティヘッダー（CSP など）
 - `wrangler.jsonc` 入口は `demenchou.tomu-ai.dev` のみ（workers.dev / Preview URL は無効）
 

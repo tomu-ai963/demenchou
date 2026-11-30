@@ -406,3 +406,11 @@
     const btn = e.target.closest('.day-del');
     if (btn) removeDay(Number(btn.dataset.day));
   });
+
+  // オフラインでも起動できるように Service Worker を登録する（sw.js）。
+  // localhost 以外の http では使えないので、対応していなければ何もしない
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
